@@ -45,7 +45,7 @@ aside p{margin:0;font-size:14px;color:var(--dim)}
 <div><h2>世界</h2><div class="row" id="worlds"></div></div>
 <div><h2>移动与显示</h2><div class="row" id="tools"></div></div>
 <p>拖动画面：转头看。走进一间房会收走宝石并点亮它，亮着的就是你的足迹。金色的是起点。</p>
-<p>Quest 手柄：左摇杆移动；右摇杆左右转向，上下变大变小；扳机指哪飞哪，侧握加速；A 切换逐格 / 平滑，B 或 Y 换世界，X 隐藏面板。坐着就能玩。</p>
+<p>Quest 手柄：左摇杆移动；右摇杆左右平滑转向（可关），上下变大变小；扳机指哪飞哪，侧握加速；A 切换逐格 / 平滑，B 或 Y 换世界，X 隐藏面板。坐着就能玩。</p>
 </aside>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
@@ -63,7 +63,7 @@ const norm=v=>{const q=lor(v,v),s=1/Math.sqrt(Math.abs(q));return scl(v,q<0&&v[3
 const col=(A,j)=>[A[j],A[4+j],A[8+j],A[12+j]];
 const fromCols=c=>[0,1,2,3].flatMap(i=>c.map(v=>v[i]));
 const dist=v=>Math.acosh(Math.max(1,v[3]));
-function boost(d,t){const l=Math.hypot(...d)||1,n=[d[0]/l,d[1]/l,d[2]/l],c=Math.cosh(t),s=Math.sinh(t),M=ID.slice();
+function boost(d,t){const l=Math.hypot(d[0],d[1],d[2])||1,n=[d[0]/l,d[1]/l,d[2]/l],c=Math.cosh(t),s=Math.sinh(t),M=ID.slice();
   for(let i=0;i<3;i++){for(let j=0;j<3;j++)M[i*4+j]+=(c-1)*n[i]*n[j];M[i*4+3]=M[12+i]=s*n[i]}M[15]=c;return M}
 const yaw=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]};
 function ortho(M){const w=norm(col(M,3)),C=[];for(let j=0;j<3;j++){let v=add(col(M,j),w,lor(col(M,j),w));for(const c of C)v=add(v,c,-lor(v,c));C.push(norm(v))}return fromCols([...C,w])}
@@ -140,7 +140,7 @@ class Layer{constructor(m4,els,keep){this.els=els;const g=this.g=new T.Instanced
 
 /* ---------- 状态 ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S={world:0,step:true,walls:false,vig:true,panel:true,speed:.6};
+const S={world:0,step:true,smooth:true,walls:false,vig:true,panel:true,speed:.6};
 let needHome=0,W,G,layers=[],V=ID,Gm,homeKey,homeV,hc,adj,lvl,visited,rooms=0,steps=0,curKey='',anim=null,going=false,face,moving=0,counts='';
 const PAL=[[.94,.42,.34],[.97,.72,.36],[.45,.80,.66],[.36,.62,.78],[.90,.86,.74],[.76,.45,.55]];
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h^h>>>15)>>>0};
@@ -175,7 +175,7 @@ const norm3=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
 function repaint(){for(const l of layers)l.paint(Gm);const h=W.gems.els.find(e=>e.id===homeKey);W.hm.o.visible=!!h&&(G.flat||h!==W.gems.els[0]);
   if(h){for(let c=0;c<4;c++){const a=W.hm.g.attributes['m'+c];a.array.set(col(h.f,c));a.needsUpdate=true}}W.homeCell=h}
 /* rig 坐标系里的刚体运动 */
-function push(M){V=mul(M,V);homeV=app(V,hc)}
+function push(M){V=mul(M,V);homeV=app(V,hc);if(anim)anim.t=app(M,anim.t)}
 /* 在点亮过的房间之间做广度优先搜索，得到每间房离起点几步；再沿这条路算出起点的位置，避免远距离浮点误差 */
 const nbKeys=M=>W.near.map(e=>mv(M,e.k).join());
 function route(){if(!adj.has(curKey))adj.set(curKey,nbKeys(Gm));lvl=new Map([[homeKey,0]]);const Q=[homeKey];for(let i=0;i<Q.length;i++)for(const k of adj.get(Q[i])??[])if(adj.has(k)&&!lvl.has(k)){lvl.set(k,lvl.get(Q[i])+1);Q.push(k)}
@@ -193,14 +193,14 @@ function turn(a){const e=eyeOff(),t=scl(e,W.s*U.uS.value/W.s),l=Math.hypot(...t)
 const eyePos=new T.Vector3();function eyeOff(){return[eyePos.x-U.uHome.value.x,G.flat?0:eyePos.y-U.uHome.value.y,eyePos.z-U.uHome.value.z]}
 function walk(d,t){going=false;push(boost(d,-t));moving=1}
 function stepTo(d){going=false;if(anim)return;const n=norm3(d);let b=null,bs=.35;for(const e of W.near){const x=app(V,e.x),s=(n[0]*x[0]+n[1]*x[1]+n[2]*x[2])/Math.hypot(x[0],x[1],x[2]);if(s>bs){bs=s;b=x}}
-  if(!b)return;anim={d:b.slice(0,3),left:dist(b),v:dist(b)/.42}}
+  if(!b)return;anim={t:b,v:dist(b)/.42}}
 function centre(){const x=app(V,O),l=dist(x);if(l>1e-6)push(boost(x,-l));if(G.flat){const m=app(V,G.om[1]),a=Math.atan2(m[0],-m[2]);push(yaw(a-Math.round(a/(Math.PI/2))*Math.PI/2))}}
 function act(id){const [k,v]=id.split(':');
   if(k==='world')load((+v+WORLDS.length)%WORLDS.length);
   if(k==='tog'){S[v]=!S[v];if(v==='step'&&S.step){anim=null;centre()}if(v==='walls'&&W.wl)W.wl.o.visible=S.walls}
   if(k==='home'){anim=null;going=true}
   if(k==='reset')reset();if(k==='exit')renderer.xr.getSession()?.end();ui()}
-const TOOLS=()=>[['tog:step','逐格移动',S.step],['tog:vig','移动时收窄视野',S.vig],...(G.flat?[['tog:walls','显示墙和门',S.walls]]:[]),['home','沿足迹回起点',going],['reset','重新开始']];
+const TOOLS=()=>[['tog:step','逐格移动',S.step],['tog:smooth','平滑转向',S.smooth],['tog:vig','移动时收窄视野',S.vig],...(G.flat?[['tog:walls','显示墙和门',S.walls]]:[]),['home','沿足迹回起点',going],['reset','重新开始']];
 function caption(){const d=dist(homeV),st=G.flat?1.0613:dist(W.near[0].x);const hd=curKey===homeKey?'你在起点。':`沿足迹最少 ${lvl.get(curKey)} 步回起点，直线距离约 ${(d/st).toFixed(1)} 间房。`;
   return[W.name,`已点亮 ${rooms} 间，走了 ${steps} 步。${hd}`,W.cap+(G.flat?counts:'')]}
 const btn=([id,t,on])=>`<button data-a="${id}" aria-pressed="${!!on}">${t}</button>`;
@@ -254,7 +254,8 @@ function xrStep(dt){const h=renderer.xr.getCamera();h.matrixWorld.decompose(eyeP
     const gp=u.src.gamepad,fast=gp?.buttons[1]?.pressed?2.5:1;if(u.fly&&!S.step)walk(flatDir(ray.ray.direction),S.speed*fast*dt);if(!gp)continue;
     const z=v=>Math.abs(v||0)<.18?0:v,x=z(gp.axes[2]),y=z(gp.axes[3]);
     if(u.src.handedness==='left'){if(x||y){tv.copy(headDir).multiplyScalar(-y).addScaledVector(headRight,x);if(S.step){if(!u.held&&Math.hypot(x,y)>.6){u.held=true;stepTo(tv.toArray())}}else walk(tv.toArray(),S.speed*fast*Math.min(1,Math.hypot(x,y))*dt)}else u.held=false}
-    else{if(Math.abs(x)>.6&&Math.abs(x)>Math.abs(y)){if(!u.held&&!anim){u.held=true;turn(-Math.sign(x)*(S.step&&G.flat?Math.PI/2:Math.PI/6))}}else if(Math.abs(x)<.3)u.held=false;
+    else{if(S.smooth){if(x&&Math.abs(x)>=Math.abs(y)){const k=(Math.abs(x)-.18)/.82;turn(-Math.sign(x)*k*dt*1.75);moving=1}}
+      else if(Math.abs(x)>.6&&Math.abs(x)>Math.abs(y)){if(!u.held&&!anim){u.held=true;turn(-Math.sign(x)*(S.step&&G.flat?Math.PI/2:Math.PI/6))}}else if(Math.abs(x)<.3)u.held=false;
       if(Math.abs(y)>.3&&Math.abs(y)>Math.abs(x))U.uS.value=Math.max(W.s*.4,Math.min(W.s*2,U.uS.value*Math.exp(-y*dt*.7)))}
     [4,5].forEach(b=>{const p=!!gp.buttons[b]?.pressed;if(p&&!u.prev[b]){if(b===5)nextWorld();else if(u.src.handedness==='left')S.panel=!S.panel;else act('tog:step')}u.prev[b]=p})}
   if(hv!==hover){hover=hv;dirty=true}}
@@ -266,9 +267,9 @@ function tick(dt){moving=0;const xr=renderer.xr.isPresenting;
   if(xr)xrStep(dt);else{cam.rotation.set(look.p,look.y,0,'YXZ');cam.updateMatrixWorld();eyePos.copy(cam.position);U.uHome.value.set(0,G.flat?0:1.5,0);heading(cam.quaternion);
     if(!S.step){const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),r=(keys.has('d')?1:0)-(keys.has('a')?1:0);if(f||r)walk([0,1,2].map(i=>headDir.getComponent(i)*f+headRight.getComponent(i)*r),S.speed*dt);const q=(keys.has('q')?1:0)-(keys.has('e')?1:0);if(q)push(yaw(-q*dt*1.6))}
     else if(spin&&!anim){const a=Math.sign(spin)*Math.min(Math.abs(spin),dt*5);push(yaw(a));spin-=a;if(Math.abs(spin)<1e-6)spin=0}}
-  if(anim){const s=Math.min(anim.left,anim.v*dt);push(boost(anim.d,-s));moving=1;anim.left-=s;if(anim.left<1e-9){anim=null;settle();if(S.step){const x=app(V,O),l=dist(x);if(l>1e-7&&l<.05)push(boost(x,-l))}}}
+  if(anim){const l=Math.asinh(Math.hypot(anim.t[0],anim.t[1],anim.t[2])),s=Math.min(l,anim.v*dt);if(l>1e-7)push(boost(anim.t,-s));moving=1;if(l-s<1e-7){anim=null;settle();if(S.step){const x=app(V,O),l=dist(x);if(l>1e-7&&l<.05)push(boost(x,-l))}}}
   if(going&&!anim){const n=nbKeys(Gm),i=n.findIndex(k=>lvl.get(k)===lvl.get(curKey)-1);
-    if(i<0||curKey===homeKey){going=false;centre();ui()}else{const x=app(V,W.near[i].x),d=dist(x);anim={d:x.slice(0,3),left:d,v:d/Math.max(.16,.42-.02*lvl.get(curKey))}}}
+    if(i<0||curKey===homeKey){going=false;centre();ui()}else{const x=app(V,W.near[i].x),d=dist(x);anim={t:x,v:d/Math.max(.16,.42-.02*lvl.get(curKey))}}}
   settle()}
 renderer.setAnimationLoop(t=>{const dt=Math.min(.05,(t-t0)/1000||0);t0=t;tick(dt);const xr=renderer.xr.isPresenting;
   U.uV.value.set(...V);sky.position.copy(eyePos);vig.position.copy(eyePos);if(xr)vig.quaternion.copy(tq);vigM.uniforms.k.value+=((xr&&S.vig&&moving?1:0)-vigM.uniforms.k.value)*Math.min(1,dt*8);vig.visible=vigM.uniforms.k.value>.01;
