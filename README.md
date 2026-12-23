@@ -6,4 +6,4 @@
 
 只用摇杆，在双曲房间里行走，或在立方体、十二面体蜂巢里飞行。
 
-其他 VR：[四维空间 VR](https://billwang0411-sketch.github.io/VR-4D-Space/) · [黑洞 VR](https://billwang0411-sketch.github.io/VR-Blackhole/)
+其他 VR：[感知实验室 VR](https://billwang0411-sketch.github.io/VR-Perception-Lab/) · [四维空间 VR](https://billwang0411-sketch.github.io/VR-4D-Space/) · [黑洞 VR](https://billwang0411-sketch.github.io/VR-Blackhole/)
