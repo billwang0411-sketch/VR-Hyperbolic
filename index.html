@@ -254,8 +254,8 @@ function xrStep(dt){const h=renderer.xr.getCamera();h.matrixWorld.decompose(eyeP
     const gp=u.src.gamepad,fast=gp?.buttons[1]?.pressed?2.5:1;if(u.fly&&!S.step)walk(flatDir(ray.ray.direction),S.speed*fast*dt);if(!gp)continue;
     const z=v=>Math.abs(v||0)<.18?0:v,x=z(gp.axes[2]),y=z(gp.axes[3]);
     if(u.src.handedness==='left'){if(x||y){tv.copy(headDir).multiplyScalar(-y).addScaledVector(headRight,x);if(S.step){if(!u.held&&Math.hypot(x,y)>.6){u.held=true;stepTo(tv.toArray())}}else walk(tv.toArray(),S.speed*fast*Math.min(1,Math.hypot(x,y))*dt)}else u.held=false}
-    else{if(S.smooth){if(x&&Math.abs(x)>=Math.abs(y)){const k=(Math.abs(x)-.18)/.82;turn(-Math.sign(x)*k*dt*1.75);moving=1}}
-      else if(Math.abs(x)>.6&&Math.abs(x)>Math.abs(y)){if(!u.held&&!anim){u.held=true;turn(-Math.sign(x)*(S.step&&G.flat?Math.PI/2:Math.PI/6))}}else if(Math.abs(x)<.3)u.held=false;
+    else{if(S.smooth){if(x&&Math.abs(x)>=Math.abs(y)){const k=(Math.abs(x)-.18)/.82;turn(Math.sign(x)*k*dt*1.75);moving=1}}
+      else if(Math.abs(x)>.6&&Math.abs(x)>Math.abs(y)){if(!u.held&&!anim){u.held=true;turn(Math.sign(x)*(S.step&&G.flat?Math.PI/2:Math.PI/6))}}else if(Math.abs(x)<.3)u.held=false;
       if(Math.abs(y)>.3&&Math.abs(y)>Math.abs(x))U.uS.value=Math.max(W.s*.4,Math.min(W.s*2,U.uS.value*Math.exp(-y*dt*.7)))}
     [4,5].forEach(b=>{const p=!!gp.buttons[b]?.pressed;if(p&&!u.prev[b]){if(b===5)nextWorld();else if(u.src.handedness==='left')S.panel=!S.panel;else act('tog:step')}u.prev[b]=p})}
   if(hv!==hover){hover=hv;dirty=true}}
